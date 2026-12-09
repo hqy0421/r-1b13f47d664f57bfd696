@@ -1,0 +1,5 @@
+.index .headline { color: #405d6e; font-size: 34px; }
+.index .body { display: block; }
+.index .entry { display: flex; justify-content: space-between; border-bottom: 1px dashed #b4c0c2; padding: 8px 0; }
+.index .entry-name { font-weight: bold; }
+.index .mast { border-color: #78959d; }

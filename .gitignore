@@ -1,0 +1,5 @@
+.build/
+.chrome-*/
+.proof-test-*/
+node_modules/
+.npm-cache/

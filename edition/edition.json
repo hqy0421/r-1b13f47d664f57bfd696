@@ -1,0 +1,547 @@
+{
+  "format": 1,
+  "id": "winter-12",
+  "title": "冬日记事 · 十二月刊",
+  "imprint": "编辑部 / 校样室",
+  "units": [
+    {
+      "id": "paper",
+      "label": "纸面基础",
+      "owner": "制版室",
+      "file": "base/paper.css"
+    },
+    {
+      "id": "cover",
+      "label": "封面排版",
+      "owner": "目录编辑",
+      "file": "cover/cover.css"
+    },
+    {
+      "id": "column",
+      "label": "专栏排版",
+      "owner": "专栏编辑",
+      "file": "column/column.css"
+    },
+    {
+      "id": "index",
+      "label": "卷末索引",
+      "owner": "档案编辑",
+      "file": "index/index.css"
+    },
+    {
+      "id": "ornament",
+      "label": "页脚与版签",
+      "owner": "制版室",
+      "file": "base/ornament.css"
+    },
+    {
+      "id": "cover-accent",
+      "label": "目录版尾",
+      "owner": "目录编辑",
+      "file": "cover/accent.css"
+    },
+    {
+      "id": "column-accent",
+      "label": "专栏版尾",
+      "owner": "专栏编辑",
+      "file": "column/accent.css"
+    },
+    {
+      "id": "index-accent",
+      "label": "索引版尾",
+      "owner": "档案编辑",
+      "file": "index/accent.css"
+    }
+  ],
+  "pages": [
+    {
+      "id": "cover",
+      "title": "封面与目录",
+      "description": "封面色与版签在完整装版时有意变更。",
+      "width": 620,
+      "height": 500,
+      "order": [
+        {
+          "unit": "paper",
+          "phase": "first"
+        },
+        {
+          "unit": "cover",
+          "phase": "first"
+        },
+        {
+          "unit": "ornament",
+          "phase": "full"
+        },
+        {
+          "unit": "cover-accent",
+          "phase": "full"
+        }
+      ],
+      "tree": {
+        "tag": "article",
+        "classes": [
+          "paper",
+          "cover"
+        ],
+        "marker": "paper",
+        "children": [
+          {
+            "tag": "header",
+            "classes": [
+              "mast"
+            ],
+            "children": [
+              {
+                "tag": "p",
+                "classes": [
+                  "kicker"
+                ],
+                "text": "WINTER · NO. 12"
+              },
+              {
+                "tag": "h1",
+                "classes": [
+                  "headline"
+                ],
+                "text": "冬日记事",
+                "marker": "headline"
+              },
+              {
+                "tag": "p",
+                "classes": [
+                  "dek"
+                ],
+                "text": "No. 12 / 冬日的日常与乡间风景",
+                "marker": "dek"
+              },
+              {
+                "tag": "p",
+                "classes": [
+                  "byline"
+                ],
+                "text": "编辑部制版 · 十二月刊"
+              }
+            ]
+          },
+          {
+            "tag": "section",
+            "classes": [
+              "body"
+            ],
+            "marker": "body",
+            "children": [
+              {
+                "tag": "section",
+                "classes": [
+                  "card"
+                ],
+                "marker": "card-one",
+                "children": [
+                  {
+                    "tag": "h2",
+                    "classes": [
+                      "card-title"
+                    ],
+                    "text": "山谷的早晨"
+                  },
+                  {
+                    "tag": "p",
+                    "classes": [],
+                    "text": "一间旧工作室与新绿的温和日光。"
+                  }
+                ]
+              },
+              {
+                "tag": "section",
+                "classes": [
+                  "card"
+                ],
+                "children": [
+                  {
+                    "tag": "h2",
+                    "classes": [
+                      "card-title"
+                    ],
+                    "text": "河岸茶馆"
+                  },
+                  {
+                    "tag": "p",
+                    "classes": [],
+                    "text": "走到河边，谈谈桥下冰薄的冬日。"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "tag": "footer",
+            "classes": [
+              "foot"
+            ],
+            "text": "冬日记事 · 编辑部样张  |  DEC 2026",
+            "marker": "foot"
+          }
+        ]
+      },
+      "witnesses": [
+        {
+          "marker": "headline",
+          "property": "color",
+          "first": "rgb(43, 84, 61)",
+          "full": "rgb(54, 92, 69)"
+        },
+        {
+          "marker": "headline",
+          "property": "font-size",
+          "first": "42px",
+          "full": "42px"
+        },
+        {
+          "marker": "body",
+          "property": "display",
+          "first": "grid",
+          "full": "grid"
+        },
+        {
+          "marker": "foot",
+          "property": "color",
+          "first": "rgb(102, 114, 100)",
+          "full": "rgb(62, 103, 76)"
+        },
+        {
+          "marker": "paper",
+          "property": "border-top-width",
+          "first": "0px",
+          "full": "8px"
+        }
+      ]
+    },
+    {
+      "id": "feature",
+      "title": "冬日专栏",
+      "description": "标题和正文样式来自专栏制版单元。",
+      "width": 620,
+      "height": 500,
+      "order": [
+        {
+          "unit": "paper",
+          "phase": "first"
+        },
+        {
+          "unit": "column",
+          "phase": "first"
+        },
+        {
+          "unit": "ornament",
+          "phase": "full"
+        },
+        {
+          "unit": "column-accent",
+          "phase": "full"
+        }
+      ],
+      "tree": {
+        "tag": "article",
+        "classes": [
+          "paper",
+          "column"
+        ],
+        "marker": "paper",
+        "children": [
+          {
+            "tag": "header",
+            "classes": [
+              "mast"
+            ],
+            "children": [
+              {
+                "tag": "p",
+                "classes": [
+                  "kicker"
+                ],
+                "text": "WINTER · NO. 12"
+              },
+              {
+                "tag": "h1",
+                "classes": [
+                  "headline"
+                ],
+                "text": "在日光下散步",
+                "marker": "headline"
+              },
+              {
+                "tag": "p",
+                "classes": [
+                  "dek"
+                ],
+                "text": "FIELD NOTES / 冬日的午后",
+                "marker": "dek"
+              },
+              {
+                "tag": "p",
+                "classes": [
+                  "byline"
+                ],
+                "text": "编辑部制版 · 十二月刊"
+              }
+            ]
+          },
+          {
+            "tag": "section",
+            "classes": [
+              "body"
+            ],
+            "marker": "body",
+            "children": [
+              {
+                "tag": "p",
+                "classes": [
+                  "lead"
+                ],
+                "text": "日光由屋檐缓缓移入院子，砖石的纹理重新清晰起来。",
+                "marker": "lead"
+              },
+              {
+                "tag": "p",
+                "classes": [],
+                "text": "村口的柳树已经落叶。在缓慢的步伐中记下沿途的细节，明天将继续沿这条小路。"
+              },
+              {
+                "tag": "aside",
+                "classes": [
+                  "note"
+                ],
+                "text": "编辑手记 / 采编于十二月第一周。",
+                "marker": "note"
+              }
+            ]
+          },
+          {
+            "tag": "footer",
+            "classes": [
+              "foot"
+            ],
+            "text": "冬日记事 · 编辑部样张  |  DEC 2026",
+            "marker": "foot"
+          }
+        ]
+      },
+      "witnesses": [
+        {
+          "marker": "headline",
+          "property": "color",
+          "first": "rgb(121, 74, 51)",
+          "full": "rgb(132, 85, 55)"
+        },
+        {
+          "marker": "headline",
+          "property": "font-size",
+          "first": "38px",
+          "full": "38px"
+        },
+        {
+          "marker": "body",
+          "property": "display",
+          "first": "block",
+          "full": "block"
+        },
+        {
+          "marker": "foot",
+          "property": "color",
+          "first": "rgb(102, 114, 100)",
+          "full": "rgb(121, 74, 51)"
+        },
+        {
+          "marker": "paper",
+          "property": "border-top-width",
+          "first": "0px",
+          "full": "8px"
+        }
+      ]
+    },
+    {
+      "id": "archive",
+      "title": "卷末索引",
+      "description": "索引表格在延后包中更换分隔线。",
+      "width": 520,
+      "height": 500,
+      "order": [
+        {
+          "unit": "paper",
+          "phase": "first"
+        },
+        {
+          "unit": "index",
+          "phase": "first"
+        },
+        {
+          "unit": "ornament",
+          "phase": "full"
+        },
+        {
+          "unit": "index-accent",
+          "phase": "full"
+        }
+      ],
+      "tree": {
+        "tag": "article",
+        "classes": [
+          "paper",
+          "index"
+        ],
+        "marker": "paper",
+        "children": [
+          {
+            "tag": "header",
+            "classes": [
+              "mast"
+            ],
+            "children": [
+              {
+                "tag": "p",
+                "classes": [
+                  "kicker"
+                ],
+                "text": "WINTER · NO. 12"
+              },
+              {
+                "tag": "h1",
+                "classes": [
+                  "headline"
+                ],
+                "text": "卷末索引",
+                "marker": "headline"
+              },
+              {
+                "tag": "p",
+                "classes": [
+                  "dek"
+                ],
+                "text": "ARCHIVE / 本刊文章的位置",
+                "marker": "dek"
+              },
+              {
+                "tag": "p",
+                "classes": [
+                  "byline"
+                ],
+                "text": "编辑部制版 · 十二月刊"
+              }
+            ]
+          },
+          {
+            "tag": "section",
+            "classes": [
+              "body"
+            ],
+            "marker": "body",
+            "children": [
+              {
+                "tag": "div",
+                "classes": [
+                  "entry"
+                ],
+                "marker": "entry",
+                "children": [
+                  {
+                    "tag": "span",
+                    "classes": [
+                      "entry-name"
+                    ],
+                    "text": "冬日专栏"
+                  },
+                  {
+                    "tag": "span",
+                    "classes": [],
+                    "text": "06–12"
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "classes": [
+                  "entry"
+                ],
+                "children": [
+                  {
+                    "tag": "span",
+                    "classes": [
+                      "entry-name"
+                    ],
+                    "text": "山谷的早晨"
+                  },
+                  {
+                    "tag": "span",
+                    "classes": [],
+                    "text": "13–19"
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "classes": [
+                  "entry"
+                ],
+                "children": [
+                  {
+                    "tag": "span",
+                    "classes": [
+                      "entry-name"
+                    ],
+                    "text": "河岸茶馆"
+                  },
+                  {
+                    "tag": "span",
+                    "classes": [],
+                    "text": "20–24"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "tag": "footer",
+            "classes": [
+              "foot"
+            ],
+            "text": "冬日记事 · 编辑部样张  |  DEC 2026",
+            "marker": "foot"
+          }
+        ]
+      },
+      "witnesses": [
+        {
+          "marker": "headline",
+          "property": "color",
+          "first": "rgb(64, 93, 110)",
+          "full": "rgb(61, 104, 119)"
+        },
+        {
+          "marker": "headline",
+          "property": "font-size",
+          "first": "34px",
+          "full": "34px"
+        },
+        {
+          "marker": "body",
+          "property": "display",
+          "first": "block",
+          "full": "block"
+        },
+        {
+          "marker": "foot",
+          "property": "color",
+          "first": "rgb(102, 114, 100)",
+          "full": "rgb(64, 93, 110)"
+        },
+        {
+          "marker": "paper",
+          "property": "border-top-width",
+          "first": "0px",
+          "full": "8px"
+        }
+      ]
+    }
+  ]
+}

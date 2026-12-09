@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StylePacket · 版面校样</title>
+  <link rel="stylesheet" href="/desk/desk.css">
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand">StylePacket <span>版面工作台</span></div>
+    <div id="edition-title"></div>
+    <div id="imprint"></div>
+  </header>
+  <main class="workspace">
+    <aside class="rail">
+      <h2>本期版面</h2>
+      <div id="pages"></div>
+      <h2>单元库</h2>
+      <div id="units"></div>
+    </aside>
+    <section class="main">
+      <div id="active-heading" class="active-heading"></div>
+      <div class="toolbar" aria-label="版面操作">
+        <button id="finish" disabled>装入延后样式</button>
+        <button id="replay" disabled>生成并复查样张</button>
+        <button id="download" disabled>下载样张</button>
+        <button id="batch">整期复查</button>
+        <button id="cancel-batch" disabled>取消复查</button>
+      </div>
+      <div id="status" class="status" role="status" aria-live="polite">读取版次…</div>
+      <div id="stage" class="preview"></div>
+      <div id="marker-toolbar" class="toolbar"></div>
+      <div id="marker-details"></div>
+      <div id="replay-box" hidden>
+        <h2>独立样张</h2>
+        <div id="replay-stage" class="preview"></div>
+      </div>
+      <section id="batch-panel" hidden>
+        <div id="batch-status" role="status"></div>
+        <button id="download-issue" disabled>下载整期付印包</button>
+        <p id="issue-message" role="status"></p>
+        <div id="batch-rows"></div>
+      </section>
+      <div id="batch-host" class="offstage"></div>
+      <div id="batch-replay" class="offstage"></div>
+    </section>
+    <aside class="inspector">
+      <h2>当前校样证据</h2>
+      <div id="phase-options" class="toolbar"></div>
+      <div id="phase-report"></div>
+      <h3>阶段差异</h3>
+      <div id="difference"></div>
+      <h3>排版单元试撤</h3>
+      <div id="omission-controls"></div>
+      <div id="omission-report"></div>
+      <div id="omission-host" class="offstage"></div>
+      <h3>分包原文</h3>
+      <div id="source-controls"></div>
+      <div id="source-report"></div>
+      <h3>操作记录</h3>
+      <div id="events"></div>
+      <div id="handoff"></div>
+      <h2>历史校样</h2>
+      <div id="history"></div>
+    </aside>
+  </main>
+  <footer>本地校样 · 浏览器计算样式与独立样张双重核验</footer>
+  <script type="module" src="/desk/main.js"></script>
+</body>
+</html>
