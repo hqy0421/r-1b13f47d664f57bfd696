@@ -96,7 +96,7 @@ function fakeStage(phase) {
       id: packet.id, href: packet.href, readable: true, disabled: false, mediaMatches: true, rules: [{}]
     })),
     trace: {timeOrigin: 0, sampledAt: 3, requests: [], paints: [], receipts: packets.map(packet => ({
-      id: packet.id, href: packet.href, status: 'loaded'
+      id: packet.id, href: packet.href, phase: packet.phase, status: 'loaded'
     }))},
     markers: cover.page.witnesses.map(row => ({
       marker: row.marker, property: row.property, expected: row[phase], actual: row[phase], status: 'match'
@@ -146,6 +146,102 @@ test('撤用判断区分坏对照、约定丢失及只改变布局', () => {
   moved.markers[0].rect.x++;
   assert.equal(assessContribution(control, moved).decision, 'layout-change');
   assert.equal(assessContribution({markers: []}, control).decision, 'invalid-control');
+});
+
+test('备用版只服务首屏，且必须按同顺位覆盖全部必需单元', () => {
+  const valid = readEdition(edition).pages.find(page => page.id === 'cover');
+  assert.ok(valid.fallback);
+  assert.equal(valid.fallback.phase, 'first');
+  assert.deepEqual(valid.fallback.requiredUnits, ['paper', 'cover']);
+  assert.deepEqual(valid.fallback.order.map(entry => entry.unit),
+    ['paper-standby', 'cover-standby']);
+
+  const notFirst = structuredClone(edition);
+  notFirst.pages[0].fallback.phase = 'full';
+  notFirst.pages[0].fallback.order = notFirst.pages[0].fallback.order.map(entry => ({...entry, phase: 'full'}));
+  assert.throws(() => readEdition(notFirst), /可选项为 first/);
+
+  const missingUnit = structuredClone(edition);
+  missingUnit.pages[0].fallback.order.shift();
+  assert.throws(() => readEdition(missingUnit), /同顺位/);
+
+  const latePhase = structuredClone(edition);
+  latePhase.pages[0].fallback.order[1].phase = 'full';
+  assert.throws(() => readEdition(latePhase), /备用版只服务 first 阶段/);
+
+  const noFallback = readEdition(edition).pages.find(page => page.id === 'feature');
+  assert.equal(noFallback.fallback, null);
+});
+
+test('备用包独立编址，主包正常的计划与基线保持同一组主包', () => {
+  const fallback = cover.fallbacks.find(packet => packet.role === 'fallback');
+  assert.equal(fallback.id, 'cover/first-backup');
+  assert.equal(fallback.phase, 'first');
+  assert.deepEqual(fallback.requiredUnits, ['paper', 'cover']);
+  const css = dist.assets.get(fallback.href).data;
+  assert.equal(digest(css), fallback.hash);
+  assert.ok(/\/sheets\/cover-first-backup\.[\da-f]{16}\.css$/.test(fallback.href));
+  assert.deepEqual(cover.packets.map(packet => packet.id), ['cover/first', 'cover/full']);
+  // 没有备用版的页面不产生任何备用包。
+  const feature = JSON.parse(dist.assets.get('/edition/pages/feature.json').data);
+  assert.deepEqual(feature.fallbacks, []);
+});
+
+test('备用版生效顺位进入放行与付印单，主包正常时不启用备用版', async () => {
+  const fallback = cover.fallbacks[0];
+  const first = fakeStage('first');
+  // 正常首屏：回执与样式表都只含主包。
+  assert.deepEqual(decideGate(cover, first.sample).packetIds, ['cover/first']);
+
+  // 模拟主包下载失败、备用版装入成功后的采样。
+  const rescued = structuredClone(first.sample);
+  rescued.sheets = [{
+    id: fallback.id, href: fallback.href, readable: true, disabled: false,
+    mediaMatches: true, rules: [{}]
+  }];
+  rescued.trace.receipts = [
+    {id: 'cover/first', href: cover.packets[0].href, phase: 'first', status: 'failed'},
+    {id: fallback.id, href: fallback.href, phase: 'first', status: 'loaded'}
+  ];
+  const rescuedGate = decideGate(cover, rescued);
+  assert.deepEqual(rescuedGate.packetIds, [fallback.id]);
+  assert.equal(rescuedGate.pass, true);
+
+  // 备用版缺少必需单元时即使有可用规则也留校。
+  const shrunken = structuredClone(cover);
+  shrunken.fallbacks[0].members = shrunken.fallbacks[0].members.slice(0, 1);
+  assert.ok(decideGate(shrunken, rescued).problems.some(p => p.kind === 'fallback-required'));
+
+  // 完整阶段的回执跨阶段累积：首屏备用版 + 延后主包，gate 必须沿用备用版而非换回主版。
+  const rescuedFull = structuredClone(fakeStage('full').sample);
+  rescuedFull.sheets = [
+    {id: fallback.id, href: fallback.href, readable: true, disabled: false, mediaMatches: true, rules: [{}]},
+    rescuedFull.sheets.find(sheet => sheet.id === 'cover/full')
+  ];
+  rescuedFull.trace.receipts = [
+    {id: 'cover/first', href: cover.packets[0].href, phase: 'first', status: 'failed'},
+    {id: fallback.id, href: fallback.href, phase: 'first', status: 'loaded'},
+    {id: 'cover/full', href: cover.packets[1].href, phase: 'full', status: 'loaded'}
+  ];
+  const rescuedFullGate = decideGate(cover, rescuedFull);
+  assert.deepEqual(rescuedFullGate.packetIds, [fallback.id, 'cover/full']);
+  assert.equal(rescuedFullGate.pass, true);
+
+  // 付印单按实际生效顺序保留备用版，且不允许引用未装入的主包。
+  const full = fakeStage('full');
+  const ticket = approveProof(cover, {sample: rescued, gate: rescuedGate}, full);
+  assert.deepEqual(ticket.ordered.map(group => group.id), [fallback.id, 'cover/full']);
+  assert.equal(ticket.ordered[0].role, 'fallback');
+  assert.deepEqual(ticket.ordered[0].units.map(unit => unit.id),
+    ['paper-standby', 'cover-standby']);
+
+  const service = await listenLocal(dist.assets);
+  try {
+    const backupResponse = await fetch(service.origin + fallback.href);
+    assert.equal(backupResponse.status, 200);
+  } finally {
+    await service.close();
+  }
 });
 
 test('整期必须逐页通过，付印包可独立解析', () => {

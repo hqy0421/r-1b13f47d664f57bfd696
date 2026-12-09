@@ -30,7 +30,7 @@ function pageManifest(entry, editionPage) {
       }
       units.push({id: unit.id, sha256: unit.hash});
     }
-    packets.push({id: group.id, phase: group.phase, units});
+    packets.push({id: group.id, role: group.role, phase: group.phase, units});
   }
   if (cursor !== proof.listing.length) throw new Error('付印样张存在无归属单元');
   return {

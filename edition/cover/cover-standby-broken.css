@@ -1,0 +1,2 @@
+/* 测试用 · 备用版封面单元（缺少首屏必需规则，仅浏览器回归测试引用） */
+.cover .headline { color: #2b543d; font-size: 42px; }

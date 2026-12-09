@@ -56,13 +56,9 @@ function readWitness(input, location, markers) {
   return witness;
 }
 
-export function readPage(input, units, location) {
-  fields(input, ['id', 'title', 'description', 'width', 'height', 'order', 'tree', 'witnesses'], location);
-  const id = keyOf(input.id, location + '.id');
-  const markers = new Set();
-  const tree = readNode(input.tree, location + '.tree', markers, 0, {total: 0});
-  const order = sequence(input.order, location + '.order').map((entry, i) => {
-    const path = location + '.order.' + i;
+function readOrder(input, units, location, {fallback = false} = {}) {
+  const order = sequence(input, location).map((entry, i) => {
+    const path = location + '.' + i;
     fields(entry, ['unit', 'phase'], path);
     const unit = keyOf(entry.unit, path);
     if (!units.has(unit)) {
@@ -70,8 +66,8 @@ export function readPage(input, units, location) {
     }
     return {unit, phase: oneOf(entry.phase, ['first', 'full'], path)};
   });
-  unique(order, entry => entry.unit, location + '.order');
-  if (!order.some(entry => entry.phase === 'first')) {
+  unique(order, entry => entry.unit, location);
+  if (!fallback && !order.some(entry => entry.phase === 'first')) {
     throw new EditionError(location, '每页需要首屏分包');
   }
   let late = false;
@@ -81,12 +77,51 @@ export function readPage(input, units, location) {
     }
     late ||= item.phase === 'full';
   }
+  return order;
+}
+
+function readFallback(input, mainOrder, units, location) {
+  const path = location + '.fallback';
+  fields(input, ['phase', 'order'], path);
+  const phase = oneOf(input.phase, ['first'], path + '.phase');
+  const order = readOrder(input.order, units, path + '.order', {fallback: true});
+  if (!order.length) {
+    throw new EditionError(path + '.order', '备用版至少需要一个样式单元');
+  }
+  for (const entry of order) {
+    if (entry.phase !== phase) {
+      throw new EditionError(path, '备用版只服务 ' + phase + ' 阶段');
+    }
+  }
+  const required = mainOrder.filter(entry => entry.phase === phase);
+  if (order.length !== required.length) {
+    throw new EditionError(path, '备用版需要按主包 ' + phase +
+      ' 阶段的同顺位登记 ' + required.length + ' 个单元');
+  }
+  for (const [index, entry] of required.entries()) {
+    if (order[index].phase !== entry.phase) {
+      throw new EditionError(path + '.order.' + index,
+        '备用版第 ' + (index + 1) + ' 顺位须对应必需单元 ' + entry.unit);
+    }
+  }
+  return {phase, order, requiredUnits: required.map(entry => entry.unit)};
+}
+
+export function readPage(input, units, location) {
+  fields(input, ['id', 'title', 'description', 'width', 'height', 'order', 'tree', 'witnesses', 'fallback'], location);
+  const id = keyOf(input.id, location + '.id');
+  const markers = new Set();
+  const tree = readNode(input.tree, location + '.tree', markers, 0, {total: 0});
+  const order = readOrder(input.order, units, location + '.order');
+  const fallback = input.fallback === undefined
+    ? null
+    : readFallback(record(input.fallback, location + '.fallback'), order, units, location);
   const witnesses = sequence(input.witnesses, location + '.witnesses').map((w, i) =>
     readWitness(record(w, location), location + '.witnesses.' + i, markers));
   unique(witnesses, w => w.marker + ':' + w.property, location + '.witnesses');
-  for (const phase of ['first', 'full']) {
-    if (!witnesses.some(w => w[phase])) {
-      throw new EditionError(location, phase + ' 阶段缺少排版约定');
+  for (const stage of ['first', 'full']) {
+    if (!witnesses.some(w => w[stage])) {
+      throw new EditionError(location, stage + ' 阶段缺少排版约定');
     }
   }
   return {
@@ -95,6 +130,6 @@ export function readPage(input, units, location) {
     description: line(input.description, location + '.description'),
     width: integer(input.width, 240, 2400, location + '.width'),
     height: integer(input.height, 160, 1800, location + '.height'),
-    tree, order, witnesses
+    tree, order, fallback, witnesses
   };
 }

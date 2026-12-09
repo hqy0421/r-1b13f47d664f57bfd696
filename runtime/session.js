@@ -63,6 +63,12 @@ export class PageSession {
     const requestState = phase === 'first' ? 'loading-first' : 'loading-full';
     this.change(requestState, this.link.id);
     await this.sheets.attachPhase(this.plan, phase, this.signal);
+    const fallbackFailure = this.sheets.primaryFailure;
+    if (fallbackFailure && fallbackFailure.phase === phase) {
+      this.mark('primary-failed', fallbackFailure.packet + ' · ' + fallbackFailure.reason);
+      const backup = this.sheets.fallbackFor(this.plan, phase);
+      if (backup) this.mark('fallback-adopted', backup.id);
+    }
     await afterLayout(this.frame, this.signal);
     const sample = checkpoint(this.frame, this.plan, phase, this.sheets.receipts());
     const gate = decideGate(this.plan, sample);

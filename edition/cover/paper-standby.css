@@ -1,0 +1,13 @@
+/* 封面首屏备用版 · 纸面基础（备用制版，规则与主版一致） */
+* { box-sizing: border-box; }
+html { background: #eae7dc; }
+body { margin: 0; font: 15px/1.55 Georgia, "Microsoft YaHei", serif; color: #2d3b32; }
+.paper { background: #fcfbf3; padding: 28px 32px; min-height: 100vh; }
+.mast { border-bottom: 1px solid #788a76; padding-bottom: 12px; }
+.kicker { font-size: 12px; color: #748172; letter-spacing: .16em; text-transform: uppercase; }
+.headline { margin: 8px 0; font-size: 36px; color: #2d3b32; line-height: 1.12; }
+.dek { font-size: 15px; color: #58635a; }
+.byline { font-size: 12px; padding-top: 8px; }
+.body { padding-top: 18px; }
+.body p { margin: 0 0 13px; }
+.foot { border-top: 1px solid #d4d7c4; margin-top: 25px; font-size: 11px; color: #667264; padding: 10px 0; }

@@ -51,6 +51,18 @@
       "label": "索引版尾",
       "owner": "档案编辑",
       "file": "index/accent.css"
+    },
+    {
+      "id": "paper-standby",
+      "label": "纸面基础（备用版）",
+      "owner": "制版室",
+      "file": "cover/paper-standby.css"
+    },
+    {
+      "id": "cover-standby",
+      "label": "封面排版（备用版）",
+      "owner": "目录编辑",
+      "file": "cover/cover-standby.css"
     }
   ],
   "pages": [
@@ -78,6 +90,19 @@
           "phase": "full"
         }
       ],
+      "fallback": {
+        "phase": "first",
+        "order": [
+          {
+            "unit": "paper-standby",
+            "phase": "first"
+          },
+          {
+            "unit": "cover-standby",
+            "phase": "first"
+          }
+        ]
+      },
       "tree": {
         "tag": "article",
         "classes": [

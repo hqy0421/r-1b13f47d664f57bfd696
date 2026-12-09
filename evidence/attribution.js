@@ -1,3 +1,5 @@
+import {effectivePackets} from '../release/gates.js';
+
 function timingIndex(requests) {
   const byUrl = new Map();
   for (const request of requests) {
@@ -10,7 +12,7 @@ function timingIndex(requests) {
 
 export function packetAccounts(plan, sample) {
   const times = timingIndex(sample.trace.requests);
-  return plan.packets.map(packet => {
+  return effectivePackets(plan, sample).map(packet => {
     const receipt = sample.trace.receipts.find(item => item.id === packet.id);
     const sheet = sample.sheets.find(item => item.id === packet.id);
     const requests = times.get(receipt?.href) ?? [];

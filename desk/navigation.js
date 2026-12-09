@@ -67,7 +67,9 @@ export function stateName(state) {
     printing: '生成样张',
     printed: '样张已生成',
     replaying: '复查样张',
-    replayed: '复查一致'
+    replayed: '复查一致',
+    'primary-failed': '主包下载失败',
+    'fallback-adopted': '已采用备用版'
   })[state] || state;
 }
 

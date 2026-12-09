@@ -8,7 +8,8 @@ function byteWindow(buffer, offset, bytes) {
 
 export function verifyComposition(plan, sheets, library) {
   const report = [];
-  for (const packet of plan.packets) {
+  const allPackets = [...plan.packets, ...plan.fallbacks];
+  for (const packet of allPackets) {
     const body = Buffer.from(sheets.get(packet.href));
     let nextByte = 0;
     let nextLine = 1;

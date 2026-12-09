@@ -29,7 +29,7 @@ export class SheetSet {
     this.entries = new Map();
   }
 
-  async attach(packet, signal) {
+  async attach(packet, signal, role = packet.role ?? 'primary') {
     checkSignal(signal);
     if (this.entries.has(packet.id)) throw new Error('重复装入分包 ' + packet.id);
     const link = this.document.createElement('link');
@@ -40,6 +40,7 @@ export class SheetSet {
     const start = clock.now();
     const entry = {
       id: packet.id,
+      role,
       phase: packet.phase,
       href: link.href,
       start,
@@ -63,9 +64,28 @@ export class SheetSet {
     }
   }
 
+  fallbackFor(plan, phase) {
+    return plan.fallbacks.find(packet =>
+      packet.role === 'fallback' && packet.phase === phase) ?? null;
+  }
+
   async attachPhase(plan, phase, signal) {
     for (const packet of plan.packets) {
-      if (packet.phase === phase) await this.attach(packet, signal);
+      if (packet.phase !== phase) continue;
+      try {
+        await this.attach(packet, signal, 'primary');
+      } catch (primaryError) {
+        checkSignal(signal);
+        const backup = this.fallbackFor(plan, phase);
+        if (!backup) throw primaryError;
+        this.primaryFailure = {
+          phase,
+          packet: packet.id,
+          href: packet.href,
+          reason: primaryError.message || String(primaryError)
+        };
+        await this.attach(backup, signal, 'fallback');
+      }
     }
   }
 
@@ -73,6 +93,7 @@ export class SheetSet {
     return Array.from(this.entries.values(), entry => ({
       id: entry.id,
       href: entry.href,
+      role: entry.role,
       phase: entry.phase,
       start: entry.start,
       end: entry.end,

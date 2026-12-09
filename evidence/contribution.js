@@ -82,9 +82,12 @@ export function assessContribution(control, candidate) {
 }
 
 export async function tryOmission(host, plan, phase, unit, signal) {
-  const packets = plan.packets.filter(packet => phase === 'full' || packet.phase === phase);
-  const member = packets.flatMap(packet => packet.members).find(item => item.unit === unit);
+  const planned = [...plan.packets, ...plan.fallbacks]
+    .filter(packet => phase === 'full' || packet.phase === phase);
+  const member = planned.flatMap(packet => packet.members).find(item => item.unit === unit);
   if (!member) throw new Error('这一阶段没有指定单元');
+  // 试撤对照始终复刻主包顺序；备用版仅在主包下载失败的真实装版中生效。
+  const packets = plan.packets.filter(packet => phase === 'full' || packet.phase === phase);
   const cache = new Map();
   const frame = await openFrame(host, plan.page, signal);
   try {

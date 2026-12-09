@@ -16,7 +16,7 @@ export class SourcePanel {
     this.controller?.abort();
     this.controller = new AbortController();
     this.view = null;
-    const packets = session?.plan?.packets;
+    const packets = session?.plan ? [...session.plan.packets, ...session.plan.fallbacks] : null;
     if (!packets?.length) {
       this.controls.replaceChildren(empty('待分包计划读取'));
       this.report.replaceChildren();
@@ -24,7 +24,8 @@ export class SourcePanel {
     }
     const select = node('select', {attrs: {'aria-label': '分包原文'}});
     for (const packet of packets) {
-      select.append(node('option', {text: packet.id + ' · ' + bytes(packet.bytes), attrs: {
+      const role = packet.role === 'fallback' ? '（备用版）' : '';
+      select.append(node('option', {text: packet.id + role + ' · ' + bytes(packet.bytes), attrs: {
         value: packet.id
       }}));
     }

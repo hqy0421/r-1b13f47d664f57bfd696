@@ -171,6 +171,132 @@ try {
     networkRequests: 0
   });
 
+  // 备用版场景：主包首屏请求失败时才启用备用版；正常时不请求备用版。
+  await client.send('Network.emulateNetworkConditions', {
+    offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1
+  });
+  const coverPlan = JSON.parse(assets.get('/edition/pages/cover.json').data);
+  const primaryFirst = coverPlan.packets.find(packet => packet.phase === 'first');
+  const backupFirst = coverPlan.fallbacks.find(packet => packet.phase === 'first');
+
+  function variantServer(mutate) {
+    const map = new Map(assets);
+    mutate(map);
+    return listenLocal(map);
+  }
+
+  // 场景一：主包首屏 404，备用版完整 —— 自动采用备用版并走完付印。
+  const rescued = await variantServer(map => {
+    map.delete(primaryFirst.href);
+  });
+  try {
+    await client.send('Page.navigate', {url: rescued.origin});
+    const fallbackState = await poll(() => client.run(
+      'window.stylePacket?.desk.current?.state === "first-ready" && stylePacket.desk.current.first'), 'fallback first gate');
+    assert.deepEqual(fallbackState.sample.sheets.map(row => row.id), [backupFirst.id]);
+    assert.equal(fallbackState.gate.packetIds[0], backupFirst.id);
+    const receipt = fallbackState.sample.trace.receipts;
+    assert.equal(receipt.find(row => row.id === primaryFirst.id).status, 'failed');
+    assert.equal(receipt.find(row => row.id === backupFirst.id).status, 'loaded');
+    assert.equal(fallbackState.sample.markers.find(row => row.marker === 'headline').actual,
+      'rgb(43, 84, 61)');
+    const adopted = (await client.run('stylePacket.desk.current.events')).map(row => row.action);
+    assert.ok(adopted.includes('primary-failed') && adopted.includes('fallback-adopted'));
+    assert.equal(await client.run('stylePacket.desk.current.frame.style.visibility'), 'visible');
+
+    await client.run('document.querySelector("#finish").click()');
+    await poll(() => client.run('stylePacket.desk.current.state === "approved"'), 'fallback full gate');
+    await client.run('document.querySelector("#replay").click()');
+    const fallbackReplay = await poll(() => client.run(
+      'stylePacket.desk.current.state === "replayed" && stylePacket.desk.current.replay'), 'fallback replay');
+    assert.equal(fallbackReplay.pass, true);
+    const ticket = await client.run('stylePacket.desk.current.ticket');
+    // 复查与付印单必须真实保留备用版顺位，不能偷偷换回主版。
+    assert.deepEqual(ticket.ordered.map(group => group.id), [backupFirst.id, 'cover/full']);
+    assert.equal(ticket.ordered[0].role, 'fallback');
+    assert.deepEqual(ticket.ordered[0].units.map(unit => unit.id),
+      ['paper-standby', 'cover-standby']);
+    const fallbackProof = await client.run('stylePacket.desk.current.proof');
+    assert.deepEqual(fallbackProof.listing.map(row => row.packet),
+      [backupFirst.id, backupFirst.id, 'cover/full', 'cover/full']);
+    assert.equal(await client.run('document.querySelector("#download").disabled'), false);
+
+    // 离线打开备用版付印样张，顺序仍是备用版且无网络请求。
+    offline = await mkdtemp(path.join(projectRoot, '.proof-test-'));
+    const fallbackFile = path.join(offline, 'cover-fallback.html');
+    await writeFile(fallbackFile, fallbackProof.html);
+    await client.send('Network.emulateNetworkConditions', {
+      offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0
+    });
+    await client.send('Page.navigate', {url: pathToFileURL(fallbackFile).href});
+    const offlineFallback = await poll(() => client.run(`(() => {
+      const marker = document.querySelector('[data-proof="headline"]');
+      if (location.protocol !== 'file:' || !marker) return null;
+      return {
+        color: getComputedStyle(marker).color,
+        sheets: Array.from(document.styleSheets, sheet => sheet.ownerNode.dataset.packet),
+        networkRequests: performance.getEntriesByType('resource').length
+      };
+    })()`), 'offline fallback proof keeps standby order');
+    assert.deepEqual(offlineFallback, {
+      color: 'rgb(54, 92, 69)',
+      sheets: [backupFirst.id, 'cover/full'],
+      networkRequests: 0
+    });
+    await client.send('Network.emulateNetworkConditions', {
+      offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1
+    });
+  } finally {
+    await rescued.close();
+  }
+
+  // 场景二：备用版缺少必需规则 —— 即使下载成功也要留校，无法继续生成样张。
+  const brokenCss = await Promise.all([
+    readFile(path.join(projectRoot, 'edition/cover/paper-standby-broken.css')),
+    readFile(path.join(projectRoot, 'edition/cover/cover-standby-broken.css'))
+  ]).then(files => Buffer.concat(files));
+  const heldByFallback = await variantServer(map => {
+    map.delete(primaryFirst.href);
+    const backup = map.get(backupFirst.href);
+    map.set(backupFirst.href, {...backup, data: brokenCss, etag: '"demo-broken-standby"'});
+  });
+  try {
+    await client.send('Page.navigate', {url: heldByFallback.origin});
+    const held = await poll(() => client.run(
+      'window.stylePacket?.desk.current?.state === "held" && stylePacket.desk.current.first.gate'), 'broken fallback hold');
+    assert.equal(held.pass, false);
+    assert.ok(held.problems.some(problem => problem.kind === 'marker'));
+    assert.equal(await client.run('stylePacket.desk.current.frame.style.visibility'), 'hidden');
+    assert.equal(await client.run('document.querySelector("#finish").disabled'), true);
+    assert.equal(await client.run('document.querySelector("#replay").disabled'), true);
+    assert.equal(await client.run('document.querySelector("#download").disabled'), true);
+  } finally {
+    await heldByFallback.close();
+  }
+
+  // 场景三：主包与备用版都无法下载 —— 装版失败，画框隐藏。
+  const noWayOut = await variantServer(map => {
+    map.delete(primaryFirst.href);
+    map.delete(backupFirst.href);
+  });
+  try {
+    await client.send('Page.navigate', {url: noWayOut.origin});
+    const failed = await poll(() => client.run(
+      'window.stylePacket?.desk.current?.state === "error"'), 'both packets fail');
+    assert.equal(failed, true);
+    assert.equal(await client.run('stylePacket.desk.current.frame.style.visibility'), 'hidden');
+    assert.equal(await client.run('document.querySelector("#finish").disabled'), true);
+  } finally {
+    await noWayOut.close();
+  }
+
+  // 回到正常服务确认：主包正常时只装主包，从不请求备用版。
+  await client.send('Page.navigate', {url: server.origin});
+  await poll(() => client.run('window.stylePacket?.desk.current?.state === "first-ready"'), 'normal cover again');
+  const normalReceipts = await client.run('stylePacket.desk.current.first.sample.trace.receipts');
+  assert.deepEqual(normalReceipts.map(row => row.id), [primaryFirst.id]);
+  assert.equal(normalReceipts[0].role, 'primary');
+
   const evidence = {
     capturedAt: new Date().toISOString(),
     os: process.platform,
@@ -180,7 +306,8 @@ try {
     transport: '本机回环 HTTP / 本机 Chromium CDP；正向用 .build 静态产物',
     cases: ['首屏包和真实计算样式', '标记定位、试撤对照与原文定位', '完整包覆盖和样张复查',
       '换页与超越旧导航', '三页整期复查与 ZIP 解包', 'CSS 响应 200 但颜色见证不符仍留校',
-      '离线打开从整期包解出的封面'],
+      '离线打开从整期包解出的封面', '主包失败自动采用备用版并保留顺位',
+      '备用版缺必需规则即使下载成功也留校', '主备均失败显示装版失败', '主包正常不请求备用版'],
     first: {sample: first, screenshot: firstImage},
     full: {sample: full, screenshot: fullImage},
     replay: {pass: replay.pass, filename: replay.filename, bytes: replay.bytes},

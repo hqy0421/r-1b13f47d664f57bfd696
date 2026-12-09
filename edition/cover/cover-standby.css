@@ -1,0 +1,7 @@
+/* 封面首屏备用版 · 封面排版（备用制版，首屏约定与主版一致） */
+.cover .headline { color: #2b543d; font-size: 42px; }
+.cover .mast { border-bottom: 2px solid #416547; }
+.cover .body { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.cover .card { padding: 12px; border: 1px solid #bec8ae; }
+.card-title { font-weight: bold; color: #475e43; }
+@media (max-width: 440px) { .cover .body { grid-template-columns: 1fr; } }
